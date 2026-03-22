@@ -1,0 +1,14 @@
+Host A
+	HostName github-A.com
+	User git_A
+	IdentityFile ~/.ssh/id_rsa_A
+
+Host B
+	HostName github-B.com
+	User git_B
+	IdentityFile ~/.ssh/id_rsa_B
+
+Host C
+	HostName github-C.com
+	User git_C
+	IdentityFile ~/.ssh/id_rsa_C
