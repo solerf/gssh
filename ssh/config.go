@@ -10,41 +10,54 @@ const (
 	hostKey = "Host"
 )
 
+type entry struct {
+	key   string
+	value string
+}
+
 type Config struct {
-	keys   []string
-	values []string
+	entries []entry
 }
 
 func NewConfig(host string) *Config {
 	return &Config{
-		keys:   []string{hostKey},
-		values: []string{host},
+		entries: []entry{
+			{
+				key:   hostKey,
+				value: host,
+			},
+		},
 	}
 }
 
 func (c *Config) Host() string {
-	idx := slices.IndexFunc(c.keys, func(k string) bool {
-		return k == hostKey
+	idx := slices.IndexFunc(c.entries, func(e entry) bool {
+		return e.key == hostKey
 	})
-
 	if idx != -1 {
-		return c.values[idx]
+		return c.entries[idx].value
 	}
 	return ""
 }
 
 func (c *Config) Add(key string, value string) {
-	c.keys = append(c.keys, key)
-	c.values = append(c.values, value)
+	c.entries = append(c.entries, entry{
+		key:   key,
+		value: value,
+	})
 }
 
 func (c *Config) String() string {
+	if len(c.entries) == 0 {
+		return ""
+	}
+
 	var sb strings.Builder
-	for i := 0; i < len(c.keys); i++ {
+	for i := 0; i < len(c.entries); i++ {
 		if i > 0 {
 			sb.WriteString("\t")
 		}
-		sb.WriteString(fmt.Sprintf("%s %s\n", c.keys[i], c.values[i]))
+		sb.WriteString(fmt.Sprintf("%s %s\n", c.entries[i].key, c.entries[i].value))
 	}
 	return sb.String()
 }
@@ -52,6 +65,10 @@ func (c *Config) String() string {
 type Configs []Config
 
 func (cc Configs) String() string {
+	if len(cc) == 0 {
+		return ""
+	}
+
 	var sb strings.Builder
 	for i := 0; i < len(cc); i++ {
 		sb.WriteString((cc)[i].String())
@@ -69,9 +86,8 @@ func (cc Configs) ContainsHost(host string) bool {
 	return false
 }
 
-func newConfig() Config {
+func emptyConfig() Config {
 	return Config{
-		keys:   make([]string, 0, 5),
-		values: make([]string, 0, 5),
+		entries: make([]entry, 0, 5),
 	}
 }

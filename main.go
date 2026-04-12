@@ -21,16 +21,8 @@ var gssh struct {
 }
 
 func main() {
-	kong.UsageOnError()
-	ctx := kong.Parse(&gssh)
-
-	run := func() error {
-		paths, err := local.Get()
-		if err != nil {
-			return err
-		}
-		return ctx.Run(paths)
-	}
-
-	ctx.FatalIfErrorf(run())
+	ctx := kong.Parse(&gssh, kong.UsageOnError())
+	paths, err := local.Get()
+	ctx.FatalIfErrorf(err)
+	ctx.FatalIfErrorf(ctx.Run(paths))
 }

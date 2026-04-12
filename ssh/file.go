@@ -19,6 +19,9 @@ var (
 func LoadConfig(configFile string) (Configs, error) {
 	cf, err := os.Open(configFile)
 	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: %w", ErrSshConfigNotFound, err)
+		}
 		return nil, fmt.Errorf("%w: %w", ErrSshConfigOpen, err)
 	}
 	defer cf.Close()
@@ -26,17 +29,16 @@ func LoadConfig(configFile string) (Configs, error) {
 	configs := make(Configs, 0, 5)
 	configIdx := 0
 
-	reader := bufio.NewReader(cf)
-	for {
-		line, err := reader.ReadString('\n')
-		if err != nil {
+	scanner := bufio.NewScanner(bufio.NewReader(cf))
+	for scanner.Scan() {
+		if scanner.Err() != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
-			return nil, fmt.Errorf("%w: %w", ErrSshConfigRead, err)
+			return nil, fmt.Errorf("%w: %w", ErrSshConfigRead, scanner.Err())
 		}
 
-		line = strings.TrimSpace(line)
+		line := strings.TrimSpace(scanner.Text())
 		if len(line) == 0 {
 			continue
 		}
@@ -45,7 +47,7 @@ func LoadConfig(configFile string) (Configs, error) {
 		key, value := strings.TrimSpace(split[0]), strings.TrimSpace(split[1])
 
 		if key == hostKey {
-			configs = append(configs, newConfig())
+			configs = append(configs, emptyConfig())
 			if len(configs[configIdx].Host()) > 0 {
 				configIdx++
 			}
@@ -75,9 +77,14 @@ func FindConfig(configFile string, configName string) (*Config, error) {
 
 func Write(configFilepath string, config *Config) error {
 	content := []byte("\n" + config.String())
-	if _, err := os.Stat(configFilepath); errors.Is(err, os.ErrNotExist) {
-		wErr := os.WriteFile(configFilepath, content, 0644)
-		return fmt.Errorf("write config file: %w", wErr)
+	if _, err := os.Stat(configFilepath); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			if wErr := os.WriteFile(configFilepath, content, 0600); wErr != nil {
+				return fmt.Errorf("write config file: %w", wErr)
+			}
+			return nil
+		}
+		return err
 	}
 
 	cf, err := os.OpenFile(configFilepath, os.O_WRONLY|os.O_APPEND, 0644)

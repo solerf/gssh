@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/solerf/gssh/scan"
 )
@@ -22,14 +23,17 @@ func KeyGen(alg string, sshDir string) (IdentityFile, error) {
 	var cmdArgs []string
 	switch alg {
 	case Ed25519:
-		cmdArgs = []string{"-t", "ed25519", "-b", "4096"}
+		cmdArgs = []string{"-t", "ed25519"}
 	case Rsa:
 		cmdArgs = []string{"-t", "rsa", "-b", "4096"}
 	default:
 		return "", fmt.Errorf("keygen: unsupported algorithm: %s", alg)
 	}
 
-	inKeyName := scan.NewInputNonEmpty("ssh key name")
+	inKeyName := scan.NewInputNonEmpty("ssh key name").
+		AndCondition(func(line string) bool {
+			return !strings.Contains(line, "/")
+		})
 	inEmailComm := scan.NewInput("ssh key email/comment")
 
 	if err := scan.StdIn(inKeyName, inEmailComm); err != nil {

@@ -19,7 +19,7 @@ func Test_LoadConfig(t *testing.T) {
 
 func Test_LoadConfig_File_Not_Found(t *testing.T) {
 	_, err := LoadConfig("./testdata/fake_configx")
-	if err == nil || !errors.Is(err, ErrSshConfigOpen) {
+	if err == nil || !errors.Is(err, ErrSshConfigNotFound) {
 		t.Errorf("LoadConfig expected to fail with ErrSshConfigOpen, got `%s`", err)
 	}
 }

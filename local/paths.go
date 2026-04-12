@@ -24,16 +24,10 @@ func Get() (*Paths, error) {
 		return nil, fmt.Errorf("get ssh dir: %w", err)
 	}
 
-	configFile := filepath.Join(sshDir, "config")
-	_, err = os.Stat(configFile)
-	if err != nil {
-		return nil, fmt.Errorf("get ssh config: %w", err)
-	}
-
 	return &Paths{
 		HomeDir:   homeDir,
 		SshDir:    sshDir,
-		SshConfig: configFile,
+		SshConfig: filepath.Join(sshDir, "config"),
 	}, nil
 }
 
