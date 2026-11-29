@@ -10,7 +10,7 @@ type Key struct {
 }
 
 func (s *Key) Run(paths *local.Paths) error {
-	if _, err := ssh.KeyGen(s.Algorithm, paths.SshDir); err != nil {
+	if _, err := ssh.KeyGen(s.Algorithm, paths.SSHDir); err != nil {
 		return err
 	}
 	return nil

@@ -44,7 +44,7 @@ func NewInput(prompt string) *Input {
 
 func StdIn(input *Input, inputs ...*Input) error {
 	readStdIn := func(in *Input) error {
-		fmt.Print(fmt.Sprintf("%v: ", in.Prompt))
+		fmt.Printf("%v: ", in.Prompt)
 
 		scanner := bufio.NewScanner(os.Stdin)
 		scanner.Scan()

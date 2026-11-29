@@ -7,7 +7,9 @@ import (
 )
 
 const (
-	hostKey = "Host"
+	hostKey       = "Host"
+	ignoreUnknown = "IgnoreUnknown"
+	useKeyChain   = "UseKeyChain"
 )
 
 type entry struct {
@@ -15,22 +17,15 @@ type entry struct {
 	value string
 }
 
-type Config struct {
+type ConfigSection struct {
 	entries []entry
 }
 
-func NewConfig(host string) *Config {
-	return &Config{
-		entries: []entry{
-			{
-				key:   hostKey,
-				value: host,
-			},
-		},
-	}
+func NewSection() ConfigSection {
+	return ConfigSection{}
 }
 
-func (c *Config) Host() string {
+func (c *ConfigSection) Host() string {
 	idx := slices.IndexFunc(c.entries, func(e entry) bool {
 		return e.key == hostKey
 	})
@@ -40,14 +35,21 @@ func (c *Config) Host() string {
 	return ""
 }
 
-func (c *Config) Add(key string, value string) {
+func (c *ConfigSection) isIgnore() bool {
+	idx := slices.IndexFunc(c.entries, func(e entry) bool {
+		return e.key == ignoreUnknown
+	})
+	return idx != -1
+}
+
+func (c *ConfigSection) Add(key string, value string) {
 	c.entries = append(c.entries, entry{
 		key:   key,
 		value: value,
 	})
 }
 
-func (c *Config) String() string {
+func (c *ConfigSection) String() string {
 	if len(c.entries) == 0 {
 		return ""
 	}
@@ -62,32 +64,45 @@ func (c *Config) String() string {
 	return sb.String()
 }
 
-type Configs []Config
+type Config struct {
+	Sections []ConfigSection
+}
 
-func (cc Configs) String() string {
-	if len(cc) == 0 {
+func (c Config) String() string {
+	if len(c.Sections) == 0 {
 		return ""
 	}
 
 	var sb strings.Builder
-	for i := 0; i < len(cc); i++ {
-		sb.WriteString((cc)[i].String())
+	for _, s := range c.Sections {
+		sb.WriteString(s.String())
 		sb.WriteString("\n")
 	}
 	return sb.String()[:sb.Len()-1]
 }
 
-func (cc Configs) ContainsHost(host string) bool {
-	for i := 0; i < len(cc); i++ {
-		if cc[i].Host() == host {
+func (c Config) ContainsHost(host string) bool {
+	for _, s := range c.Sections {
+		if s.Host() == host {
 			return true
 		}
 	}
 	return false
 }
 
-func emptyConfig() Config {
-	return Config{
-		entries: make([]entry, 0, 5),
+func NewConfigWithDefaults() *Config {
+	return &Config{
+		Sections: []ConfigSection{
+			ConfigSection{
+				entries: []entry{{key: ignoreUnknown, value: useKeyChain}},
+			},
+			ConfigSection{
+				entries: []entry{
+					{key: hostKey, value: "*"},
+					{key: "AddKeysToAgent", value: "yes"},
+					{key: useKeyChain, value: "yes"},
+				},
+			},
+		},
 	}
 }

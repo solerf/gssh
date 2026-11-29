@@ -8,8 +8,8 @@ import (
 
 type Paths struct {
 	HomeDir   string
-	SshDir    string
-	SshConfig string
+	SSHDir    string
+	SSHConfig string
 }
 
 func Get() (*Paths, error) {
@@ -26,8 +26,8 @@ func Get() (*Paths, error) {
 
 	return &Paths{
 		HomeDir:   homeDir,
-		SshDir:    sshDir,
-		SshConfig: filepath.Join(sshDir, "config"),
+		SSHDir:    sshDir,
+		SSHConfig: filepath.Join(sshDir, "config"),
 	}, nil
 }
 

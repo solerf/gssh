@@ -15,42 +15,52 @@ type Setup struct {
 }
 
 func (s *Setup) Run(paths *local.Paths) error {
-	configs, err := ssh.LoadConfig(paths.SshConfig)
-	if err != nil {
-		if !errors.Is(err, ssh.ErrSshConfigNotFound) {
-			return fmt.Errorf("setup: %w", err)
-		}
-		fmt.Println("ssh config not found, new one will be created")
-	}
-
 	inHost := scan.NewInputNonEmpty("host")
 	inHostName := scan.NewInputNonEmpty("hostname")
 	inUser := scan.NewInputNonEmpty("user")
 
-	if err = scan.StdIn(inHost, inHostName, inUser); err != nil {
+	if err := scan.StdIn(inHost, inHostName, inUser); err != nil {
 		return fmt.Errorf("setup: %w", err)
 	}
 
-	if len(configs) > 0 && configs.ContainsHost(inHost.Answer) {
-		return fmt.Errorf("host [%s] already exists in config [%s]", inHost.Answer, paths.SshConfig)
-	}
-
-	fmt.Println("preparing ssh-keygen")
-	idPath, err := ssh.KeyGen(s.Algorithm, paths.SshDir)
+	config, err := getOrCreate(paths.SSHConfig)
 	if err != nil {
 		return err
 	}
 
-	config := ssh.NewConfig(inHost.Answer)
-	config.Add("HostName", inHostName.Answer)
-	config.Add("User", inUser.Answer)
-	config.Add("AddKeysToAgent", "yes")
-	config.Add("IdentityFile", strings.ReplaceAll(idPath, paths.HomeDir, ""))
+	if config.ContainsHost(inHost.Answer) {
+		return fmt.Errorf("host [%s] already exists in config [%s]", inHost.Answer, paths.SSHConfig)
+	}
 
-	if err = ssh.Write(paths.SshConfig, config); err != nil {
+	fmt.Println("preparing ssh-keygen")
+	idPath, err := ssh.KeyGen(s.Algorithm, paths.SSHDir)
+	if err != nil {
+		return err
+	}
+
+	section := ssh.NewSection()
+	section.Add("Host", inHost.Answer)
+	section.Add("HostName", inHostName.Answer)
+	section.Add("User", inUser.Answer)
+	section.Add("IdentityFile", strings.ReplaceAll(idPath, paths.HomeDir, ""))
+
+	config.Sections = append(config.Sections, section)
+	if err = ssh.Write(paths.SSHConfig, config); err != nil {
 		return fmt.Errorf("setup: %w", err)
 	}
 
 	fmt.Println("setup ok")
 	return nil
+}
+
+func getOrCreate(sshConfigPath string) (*ssh.Config, error) {
+	config, err := ssh.LoadConfig(sshConfigPath)
+	if err != nil {
+		if !errors.Is(err, ssh.ErrSSHConfigNotFound) {
+			return nil, fmt.Errorf("setup: %w", err)
+		}
+		fmt.Println("ssh config not found, new one will be created")
+		return ssh.NewConfigWithDefaults(), nil
+	}
+	return config, nil
 }

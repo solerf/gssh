@@ -13,7 +13,7 @@ type Show struct {
 
 func (s *Show) Run(paths *local.Paths) error {
 	if len(s.Host) == 0 {
-		all, err := ssh.LoadConfig(paths.SshConfig)
+		all, err := ssh.LoadConfig(paths.SSHConfig)
 		if err != nil {
 			return err
 		}
@@ -22,7 +22,7 @@ func (s *Show) Run(paths *local.Paths) error {
 		return nil
 	}
 
-	config, err := ssh.FindConfig(paths.SshConfig, s.Host)
+	config, err := ssh.FindConfig(paths.SSHConfig, s.Host)
 	if err != nil {
 		return err
 	}
