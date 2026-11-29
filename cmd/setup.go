@@ -15,9 +15,9 @@ type Setup struct {
 }
 
 func (s *Setup) Run(paths *local.Paths) error {
-	inHost := scan.NewInputNonEmpty("host")
-	inHostName := scan.NewInputNonEmpty("hostname")
-	inUser := scan.NewInputNonEmpty("user")
+	inHost := scan.NewInputNonEmpty("host (local alias for the host)")
+	inHostName := scan.NewInputNonEmpty("hostname (direction of the host)")
+	inUser := scan.NewInputNonEmpty("user (user to access)")
 
 	if err := scan.StdIn(inHost, inHostName, inUser); err != nil {
 		return fmt.Errorf("setup: %w", err)
